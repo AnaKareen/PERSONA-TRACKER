@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PersonaTracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #080c10;
+    --surface: #0e1419;
+    --surface2: #141c24;
+    --border: #1e2d3d;
+    --border2: #253545;
+    --accent: #00d4ff;
+    --accent2: #0099cc;
+    --accent-dim: rgba(0,212,255,0.08);
+    --accent-glow: rgba(0,212,255,0.15);
+    --text: #e8edf2;
+    --text2: #7a9ab5;
+    --text3: #4a6a85;
+    --red: #ff4757;
+    --green: #2ed573;
+    --yellow: #ffa502;
+    --radius: 6px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── Layout ── */
+  .app { position: relative; z-index: 1; display: flex; flex-direction: column; min-height: 100vh; }
+
+  /* ── Header ── */
+  header {
+    padding: 28px 40px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(8,12,16,0.8);
+    backdrop-filter: blur(12px);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 1.3rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: var(--accent);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+  }
+  .logo-icon::before {
+    content: '⬡';
+    color: var(--bg);
+    font-size: 18px;
+    line-height: 1;
+  }
+
+  .logo span { color: var(--accent); }
+
+  .header-stats {
+    display: flex;
+    gap: 24px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--text3);
+  }
+
+  .stat-item { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+  .stat-val { color: var(--accent); font-size: 0.95rem; font-weight: 400; }
+
+  /* ── Main layout ── */
+  main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 0;
+    height: calc(100vh - 89px);
+  }
+
+  /* ── Sidebar ── */
+  aside {
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+    overflow: hidden;
+  }
+
+  .search-panel {
+    padding: 24px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .search-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    color: var(--text3);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .search-box {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  input[type="text"] {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    padding: 11px 14px;
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  input[type="text"]:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-dim);
+  }
+
+  input[type="text"]::placeholder { color: var(--text3); }
+
+  .options-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .num-select {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    padding: 8px 10px;
+    color: var(--text2);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+    outline: none;
+    cursor: pointer;
+  }
+
+  .toggle-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--text3);
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+  }
+
+  .toggle-label input { accent-color: var(--accent); cursor: pointer; }
+
+  .btn-search {
+    width: 100%;
+    background: var(--accent);
+    color: var(--bg);
+    border: none;
+    border-radius: var(--radius);
+    padding: 12px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.85rem;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s, opacity 0.2s;
+    text-transform: uppercase;
+  }
+
+  .btn-search:hover { background: #00b8e0; }
+  .btn-search:active { transform: scale(0.98); }
+  .btn-search:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* ── Search history list ── */
+  .history-header {
+    padding: 16px 20px 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .section-title {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    color: var(--text3);
+    text-transform: uppercase;
+  }
+
+  .searches-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 8px 16px;
+  }
+
+  .searches-list::-webkit-scrollbar { width: 4px; }
+  .searches-list::-webkit-scrollbar-track { background: transparent; }
+  .searches-list::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  .search-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    border-radius: var(--radius);
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: all 0.15s;
+    margin-bottom: 4px;
+    gap: 8px;
+  }
+
+  .search-item:hover { background: var(--surface2); border-color: var(--border); }
+  .search-item.active { background: var(--accent-dim); border-color: var(--accent); }
+
+  .search-item-info { flex: 1; min-width: 0; }
+
+  .search-item-query {
+    font-size: 0.85rem;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--text);
+  }
+
+  .search-item.active .search-item-query { color: var(--accent); }
+
+  .search-item-meta {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--text3);
+    margin-top: 3px;
+  }
+
+  .search-item-badge {
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 3px;
+    padding: 2px 6px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--text3);
+    white-space: nowrap;
+  }
+
+  .search-item.active .search-item-badge {
+    background: var(--accent-glow);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .btn-del-search {
+    background: none;
+    border: none;
+    color: var(--text3);
+    cursor: pointer;
+    font-size: 14px;
+    padding: 4px;
+    border-radius: 3px;
+    transition: color 0.15s, background 0.15s;
+    flex-shrink: 0;
+  }
+
+  .btn-del-search:hover { color: var(--red); background: rgba(255,71,87,0.1); }
+
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text3);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    line-height: 1.8;
+  }
+
+  /* ── Main content ── */
+  .content {
+    overflow-y: auto;
+    padding: 32px 36px;
+  }
+
+  .content::-webkit-scrollbar { width: 6px; }
+  .content::-webkit-scrollbar-track { background: transparent; }
+  .content::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+  .placeholder {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    color: var(--text3);
+  }
+
+  .placeholder-icon {
+    font-size: 56px;
+    opacity: 0.3;
+    filter: grayscale(1);
+  }
+
+  .placeholder h2 {
+    font-size: 1.4rem;
+    font-weight: 800;
+    color: var(--text2);
+    letter-spacing: -0.02em;
+  }
+
+  .placeholder p {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+    text-align: center;
+    max-width: 300px;
+    line-height: 1.7;
+  }
+
+  /* ── Results ── */
+  .results-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .results-title {
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+
+  .results-title span {
+    color: var(--accent);
+    font-style: italic;
+  }
+
+  .results-meta {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--text3);
+  }
+
+  .results-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  /* ── Result Card ── */
+  .result-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 18px 20px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 16px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    position: relative;
+    overflow: hidden;
+    animation: fadeSlide 0.3s ease both;
+  }
+
+  @keyframes fadeSlide {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .result-card::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: var(--border2);
+    transition: background 0.2s;
+  }
+
+  .result-card:hover {
+    border-color: var(--border2);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+  }
+
+  .result-card:hover::before { background: var(--accent); }
+
+  .result-body { min-width: 0; }
+
+  .result-domain {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .platform-badge {
+    background: var(--accent-dim);
+    border: 1px solid var(--accent);
+    border-radius: 3px;
+    padding: 1px 5px;
+    font-size: 0.6rem;
+    letter-spacing: 0.08em;
+  }
+
+  .result-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 6px;
+    line-height: 1.4;
+  }
+
+  .result-title a {
+    color: inherit;
+    text-decoration: none;
+    transition: color 0.15s;
+  }
+  .result-title a:hover { color: var(--accent); }
+
+  .result-desc {
+    font-size: 0.8rem;
+    color: var(--text2);
+    line-height: 1.6;
+    margin-bottom: 10px;
+    font-family: 'DM Mono', monospace;
+    font-weight: 300;
+  }
+
+  .result-url {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--text3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 500px;
+  }
+
+  .result-extra {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+  }
+
+  .extra-tag {
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 3px;
+    padding: 2px 8px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.62rem;
+    color: var(--text3);
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .result-aside {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+    min-width: 80px;
+  }
+
+  .result-img {
+    width: 72px;
+    height: 52px;
+    object-fit: cover;
+    border-radius: 4px;
+    border: 1px solid var(--border2);
+    background: var(--surface2);
+  }
+
+  .btn-del-result {
+    background: none;
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    color: var(--text3);
+    font-size: 11px;
+    padding: 4px 8px;
+    cursor: pointer;
+    font-family: 'DM Mono', monospace;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+
+  .btn-del-result:hover {
+    color: var(--red);
+    border-color: var(--red);
+    background: rgba(255,71,87,0.08);
+  }
+
+  .btn-export {
+    background: none;
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    color: var(--text2);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    padding: 6px 14px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .btn-export:hover {
+    border-color: var(--green);
+    color: var(--green);
+    background: rgba(46,213,115,0.08);
+  }
+
+  /* ── Loading ── */
+  .loading-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(8,12,16,0.85);
+    z-index: 200;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    backdrop-filter: blur(4px);
+  }
+
+  .loading-overlay.visible { display: flex; }
+
+  .loader {
+    width: 52px; height: 52px;
+    border: 2px solid var(--border2);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .loading-text {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--text2);
+    letter-spacing: 0.1em;
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+
+  @keyframes pulse { 0%,100%{opacity:0.5} 50%{opacity:1} }
+
+  /* ── Toast ── */
+  .toast {
+    position: fixed;
+    bottom: 28px;
+    right: 28px;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    padding: 12px 18px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--text);
+    z-index: 300;
+    animation: toastIn 0.3s ease;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  }
+
+  .toast.error { border-color: var(--red); color: var(--red); }
+  .toast.success { border-color: var(--green); color: var(--green); }
+
+  @keyframes toastIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 768px) {
+    main { grid-template-columns: 1fr; grid-template-rows: auto 1fr; height: auto; }
+    aside { max-height: 300px; }
+    header { padding: 16px 20px; }
+    .content { padding: 20px; }
+    .header-stats { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <div class="logo">
+      <div class="logo-icon"></div>
+      Persona<span>Tracker</span>
+    </div>
+    <div class="header-stats">
+      <div class="stat-item">
+        <span class="stat-val" id="stat-searches">0</span>
+        <span>búsquedas</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-val" id="stat-results">0</span>
+        <span>resultados</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Sidebar -->
+    <aside>
+      <div class="search-panel">
+        <div class="search-label">// nueva búsqueda</div>
+        <div class="search-box">
+          <input type="text" id="search-input" placeholder="ej. Elon Musk, Juan García..." />
+          <div class="options-row">
+            <select class="num-select" id="num-results">
+              <option value="5">5 resultados</option>
+              <option value="10" selected>10 resultados</option>
+              <option value="15">15 resultados</option>
+              <option value="20">20 resultados</option>
+            </select>
+            <label class="toggle-label">
+              <input type="checkbox" id="deep-scrape" checked />
+              Deep scrape
+            </label>
+          </div>
+          <button class="btn-search" id="btn-search" onclick="runSearch()">
+            ↗ Buscar y guardar
+          </button>
+        </div>
+      </div>
+
+      <div class="history-header">
+        <span class="section-title">// historial</span>
+      </div>
+
+      <div class="searches-list" id="searches-list">
+        <div class="empty-state">sin búsquedas aún<br/>ingresa un nombre arriba</div>
+      </div>
+    </aside>
+
+    <!-- Content -->
+    <div class="content" id="content">
+      <div class="placeholder" id="placeholder">
+        <div class="placeholder-icon">🔎</div>
+        <h2>Inteligencia abierta</h2>
+        <p>Busca una persona o entidad pública y guarda toda su huella digital en tu base de datos.</p>
+      </div>
+      <div id="results-view" style="display:none"></div>
+    </div>
+  </main>
+</div>
+
+<!-- Loading -->
+<div class="loading-overlay" id="loading">
+  <div class="loader"></div>
+  <div class="loading-text" id="loading-text">RECOPILANDO DATOS...</div>
+</div>
+
+<script>
+const API = 'http://localhost:8000';
+let activeSearchId = null;
+let allSearches = [];
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+async function init() {
+  await loadSearches();
+  document.getElementById('search-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') runSearch();
+  });
+}
+
+// ── Load searches ─────────────────────────────────────────────────────────────
+async function loadSearches() {
+  try {
+    const res = await fetch(`${API}/api/searches`);
+    allSearches = await res.json();
+    renderSearchList();
+    updateStats();
+  } catch(e) {
+    console.error(e);
+  }
+}
+
+function renderSearchList() {
+  const el = document.getElementById('searches-list');
+  if (!allSearches.length) {
+    el.innerHTML = '<div class="empty-state">sin búsquedas aún<br/>ingresa un nombre arriba</div>';
+    return;
+  }
+  el.innerHTML = allSearches.map(s => `
+    <div class="search-item ${s.id === activeSearchId ? 'active' : ''}" onclick="loadSearch(${s.id})">
+      <div class="search-item-info">
+        <div class="search-item-query">${escHtml(s.query)}</div>
+        <div class="search-item-meta">${formatDate(s.created_at)}</div>
+      </div>
+      <span class="search-item-badge">${s.result_count}</span>
+      <button class="btn-del-search" onclick="event.stopPropagation(); deleteSearch(${s.id})" title="Eliminar">✕</button>
+    </div>
+  `).join('');
+}
+
+function updateStats() {
+  document.getElementById('stat-searches').textContent = allSearches.length;
+  const total = allSearches.reduce((a, s) => a + (s.result_count || 0), 0);
+  document.getElementById('stat-results').textContent = total;
+}
+
+// ── Run search ────────────────────────────────────────────────────────────────
+async function runSearch() {
+  const q = document.getElementById('search-input').value.trim();
+  if (!q) return;
+  const num = parseInt(document.getElementById('num-results').value);
+  const deep = document.getElementById('deep-scrape').checked;
+
+  setLoading(true, `BUSCANDO "${q.toUpperCase()}"...`);
+  document.getElementById('btn-search').disabled = true;
+
+  try {
+    const res = await fetch(`${API}/api/search`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: q, num_results: num, deep_scrape: deep })
+    });
+
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.detail || 'Error en la búsqueda');
+    }
+
+    const data = await res.json();
+    document.getElementById('search-input').value = '';
+    await loadSearches();
+    loadSearch(data.search_id);
+    toast(`✓ ${data.result_count} resultados guardados`, 'success');
+  } catch(e) {
+    toast(e.message, 'error');
+  } finally {
+    setLoading(false);
+    document.getElementById('btn-search').disabled = false;
+  }
+}
+
+// ── Load single search ────────────────────────────────────────────────────────
+async function loadSearch(id) {
+  activeSearchId = id;
+  renderSearchList();
+  setLoading(true, 'CARGANDO RESULTADOS...');
+
+  try {
+    const res = await fetch(`${API}/api/searches/${id}`);
+    const data = await res.json();
+    renderResults(data);
+  } catch(e) {
+    toast('Error cargando resultados', 'error');
+  } finally {
+    setLoading(false);
+  }
+}
+
+function renderResults(data) {
+  document.getElementById('placeholder').style.display = 'none';
+  const view = document.getElementById('results-view');
+  view.style.display = 'block';
+
+  if (!data.results || !data.results.length) {
+    view.innerHTML = `<div class="placeholder"><div class="placeholder-icon">📭</div><h2>Sin resultados</h2><p>Esta búsqueda no tiene resultados guardados.</p></div>`;
+    return;
+  }
+
+  const cards = data.results.map((r, i) => buildCard(r, i)).join('');
+
+  view.innerHTML = `
+    <div class="results-header">
+      <div>
+        <div class="results-title">— <span>${escHtml(data.query)}</span></div>
+        <div class="results-meta">${data.results.length} fuentes · ${formatDate(data.created_at)}</div>
+      </div>
+      <button class="btn-export" onclick="exportSearch(${data.id})">↓ exportar JSON</button>
+    </div>
+    <div class="results-grid" id="results-grid">
+      ${cards}
+    </div>
+  `;
+}
+
+function buildCard(r, i) {
+  const extra = r.extra_data || {};
+  const platform = extra.platform ? `<span class="platform-badge">${extra.platform}</span>` : '';
+  const imgHtml = r.image_url ? `<img class="result-img" src="${escHtml(r.image_url)}" onerror="this.style.display='none'" loading="lazy" />` : '';
+
+  const tags = [];
+  if (extra.og_type) tags.push(extra.og_type);
+  if (extra.keywords) tags.push(...extra.keywords.split(',').slice(0,3).map(k => k.trim()));
+  if (extra.wikipedia_summary) tags.push('📖 ' + extra.wikipedia_summary.slice(0, 80) + '...');
+
+  const tagsHtml = tags.length ? `<div class="result-extra">${tags.map(t => `<span class="extra-tag">${escHtml(t)}</span>`).join('')}</div>` : '';
+
+  return `
+    <div class="result-card" id="rc-${r.id}" style="animation-delay:${i*0.04}s">
+      <div class="result-body">
+        <div class="result-domain">
+          ${escHtml(r.domain || '')} ${platform}
+        </div>
+        <div class="result-title">
+          <a href="${escHtml(r.url)}" target="_blank" rel="noopener">${escHtml(r.title || 'Sin título')}</a>
+        </div>
+        ${r.description ? `<div class="result-desc">${escHtml(r.description)}</div>` : ''}
+        <div class="result-url">${escHtml(r.url)}</div>
+        ${tagsHtml}
+      </div>
+      <div class="result-aside">
+        ${imgHtml}
+        <button class="btn-del-result" onclick="deleteResult(${r.id})">✕ quitar</button>
+      </div>
+    </div>
+  `;
+}
+
+// ── Delete ────────────────────────────────────────────────────────────────────
+async function deleteSearch(id) {
+  if (!confirm('¿Eliminar esta búsqueda y todos sus resultados?')) return;
+  try {
+    await fetch(`${API}/api/searches/${id}`, { method: 'DELETE' });
+    if (activeSearchId === id) {
+      activeSearchId = null;
+      document.getElementById('placeholder').style.display = 'flex';
+      document.getElementById('results-view').style.display = 'none';
+    }
+    await loadSearches();
+    toast('Búsqueda eliminada', 'success');
+  } catch(e) {
+    toast('Error al eliminar', 'error');
+  }
+}
+
+async function deleteResult(id) {
+  try {
+    await fetch(`${API}/api/results/${id}`, { method: 'DELETE' });
+    const card = document.getElementById(`rc-${id}`);
+    if (card) card.remove();
+    toast('Resultado eliminado', 'success');
+  } catch(e) {
+    toast('Error al eliminar', 'error');
+  }
+}
+
+// ── Export ────────────────────────────────────────────────────────────────────
+async function exportSearch(id) {
+  try {
+    const res = await fetch(`${API}/api/export/${id}`);
+    const data = await res.json();
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `persona-${data.query.replace(/\s+/g, '-')}-${id}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast('Exportado correctamente', 'success');
+  } catch(e) {
+    toast('Error exportando', 'error');
+  }
+}
+
+// ── Utils ─────────────────────────────────────────────────────────────────────
+function setLoading(show, text = 'PROCESANDO...') {
+  const el = document.getElementById('loading');
+  document.getElementById('loading-text').textContent = text;
+  el.classList.toggle('visible', show);
+}
+
+function toast(msg, type = '') {
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+
+function formatDate(dt) {
+  if (!dt) return '';
+  const d = new Date(dt);
+  return d.toLocaleDateString('es-MX', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' });
+}
+
+function escHtml(str) {
+  if (!str) return '';
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+init();
+</script>
+</body>
+</html>
